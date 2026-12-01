@@ -156,7 +156,6 @@ def load_and_clean_duplicates(csv_path: str | Path) -> pd.DataFrame:
     return df.drop(columns=["_norm"]).reset_index(drop=True)
 
 
-![alt text](image.png)
 
 ---
 
