@@ -1,0 +1,2 @@
+original_recall,n,variant_recall
+0.975,200,"{'remove_you': 0.97, 'remove_numbers': 0.97, 'lowercase_all': 0.975, 'strip_listicle_prefix': 0.97}"

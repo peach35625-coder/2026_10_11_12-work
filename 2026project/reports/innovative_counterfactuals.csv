@@ -1,0 +1,13 @@
+original,original_prob,trigger_tokens,counterfactual_text,counterfactual_prob,prob_reduction
+"try to guess even more disney movies just by the ""walt disney presents"" screen",0.9106,"disney, just, try, the, movies","to guess even more by ""walt presents"" screen",0.2202,0.6904
+stop everything and make fajitas in your slow cooker,0.884,"your, everything, make, stop, everything and",and fajitas in slow cooker,0.2871,0.5968
+can you make it through our ghost game,0.9763,"you, it, can, make, can you",through our ghost game,0.4443,0.532
+17 scandinavian kid's room design ideas you'll want to steal,0.949,"you, 17, ideas, ll, kid",scandinavian 's room design ' want to steal,0.1991,0.7498
+30 justin timberlake lyrics that make the perfect instagram caption,0.9828,"that, perfect, instagram, justin, the",30 timberlake lyrics make caption,0.7631,0.2198
+18 very sweary british words you need to use right now,0.9834,"you, 18, need to, need, very",sweary british words use right now,0.4342,0.5492
+"kanye west sang ""gold digger"" for his ""american idol"" audition",0.4952,"kanye, his, kanye west, sang, for his","west ""gold digger"" for ""american idol"" audition",0.117,0.3783
+the internet can't stop memeing randeep hooda after his massive weight loss,0.6332,"the, can, his, the internet, stop",internet 't memeing randeep hooda after massive weight loss,0.0855,0.5476
+how over winter are you,0.9979,"you, how, are, are you, winter",over,0.0248,0.9732
+21 realistic plans we've got for the winter,0.9526,"21, we, got, the, ve",realistic plans ' for winter,0.1276,0.825
+19 truths for non-mormons who loved growing up in a mormon community,0.7471,"19, who, truths, up in, loved",for non-mormons growing a mormon community,0.1622,0.5849
+"ellen absolutely grilled ben higgins, aka the bachelor",0.6761,"the, absolutely, ellen, bachelor, the bachelor","grilled ben higgins, aka",0.2175,0.4586
