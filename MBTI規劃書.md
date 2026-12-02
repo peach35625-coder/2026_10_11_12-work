@@ -79,19 +79,25 @@
 
 ## 三、完整執行規劃（6 個階段）
 
-### Phase 1：資料清理與嚴格防洩漏（Data Cleaning & Leakage Control）
+### Phase 1：資料探勘（EDA）、清理與嚴格防洩漏（Data Cleaning & Leakage Control）
 1. **MBTI 標籤洩漏遮罩（必做）**：
    * 使用正則表達式移除或替換所有 16 型字眼（如 `infp`, `intj` 及其複數/衍生詞 `infps`, `mbti`, `personalitycafe` 等論壇特定詞彙），建議做**兩組平行實驗**：「未遮罩（觀察假高分）」vs「嚴格遮罩（衡量真實語言模型能力）」。
 2. **雜訊與格式標準化**：
    * 將 `|||` 切分為單篇貼文清單，記錄「貼文數量」與「每篇字數」作為結構特徵後，再進行文字清洗。
    * URL 處理：先抽取網域類別特徵（如是否常分享 YouTube、圖片或特定論壇連結），再將原始 URL 替換為 `<URL>` token，避免模型記憶特定網址。
    * 統一小寫、處理 HTML 跳脫字元、保留標點符號與 Emoji/顏文字（對 T/F、I/E 區分常有資訊量）。
+3. **本階段應產出圖片佐證**：
+   * **類別分布長條圖（Bar Chart）**：呈現 16 類與 4 軸（`I/E`, `N/S`, `T/F`, `J/P`）的樣本數與佔比，佐證極端類別不平衡。
+   * **文本長度盒鬚圖（Boxplot）／小提琴圖（Violin Plot）**：檢視各類別的貼文篇數與字元數分布，標記極短樣本與長文本離群值。
+   * **遮罩前後高頻詞對照圖 / 文字雲（Word Cloud）**：驗證 96.0% 的 MBTI 標籤洩漏詞與 URL 雜訊已有效移除。
 
 ### Phase 2：資料切分與驗證策略（Validation Strategy）
 * **切分比例**：Train 70%（~6,072 筆）/ Validation 15%（~1,301 筆）/ Test 15%（~1,302 筆）。
 * **分層抽樣（Stratified Split）**：針對 16 類 `type` 做分層切分，確保測試集內至少保有 `ESTJ`（約 6 筆）、`ESFJ`（約 6 筆）等極少數類。
 * **交叉驗證**：在 Train+Val 上使用 **5-Fold Stratified K-Fold** 進行調參與模型比較，Test Set 鎖定到最後才評估一次。
 * **重要原則**：所有 TF-IDF Vectorizer、Scaler、SMOTE/重採樣、閾值調校，**嚴格只在每個 Fold 的訓練集內 `fit`**，杜絕驗證集洩漏。
+* **本階段應產出圖片佐證**：
+  * **切分比例對照堆疊長條圖（Grouped / Stacked Bar Chart）**：比對 Train / Validation / Test 三組資料的 16 類與 4 軸比例，佐證分層抽樣後分布一致、無抽樣偏差。
 
 ### Phase 3：特徵工程（Feature Engineering）
 將特徵分為三層，逐步疊加驗證增益：
@@ -102,6 +108,10 @@
    * 第一人稱代詞比例（`I`, `me`, `my` vs `we`, `you`）、URL 分享率。
 3. **語意表徵（Embeddings）**：
    * 針對單用戶最多 50 篇貼文，採用「**分段編碼後聚合（Hierarchical Pooling）**」：將用戶貼文切塊通過輕量級預訓練模型（如 `all-MiniLM-L6-v2` 或 `DeBERTa-v3-small`）取得向量，再做 Mean + Max Pooling，避免 512 tokens 截斷失真。
+4. **本階段應產出圖片佐證**：
+   * **特徵相關性熱力圖（Correlation Heatmap）**：檢視 Stylometric 數值特徵之間及與 4 軸目標的相關係數，排查共線性與高資訊量特徵。
+   * **特徵分布對比圖（KDE Plot / Boxplot）**：比較正負類在關鍵風格特徵上的差異（例如 `I vs E` 的代詞比例、`T vs F` 的標點比例）。
+   * **降維散點圖（UMAP / t-SNE）**：視覺化聚合後的語意 Embedding 在 4 軸上的群聚可分性。
 
 ### Phase 4：模型階梯（從 Baseline 到進階）
 依序建立並比較以下模型，確保每次複雜度提升都有數據支撐：
@@ -109,14 +119,25 @@
 2. **線性基準模型（高 CP 值主力）**：`TF-IDF + Logistic Regression / LinearSVC`（設定 `class_weight='balanced'`），速度快、可解釋性極強，常在文字風格分類表現極佳。
 3. **表格特徵融合模型**：`Stylometric 特徵 + TF-IDF SVD / Out-of-fold 機率 + LightGBM / CatBoost`。
 4. **深度學習對照模型**：`DeBERTa-v3-small` 或 `RoBERTa-base` 針對 4 軸做 Multi-task Fine-tuning（搭配 Focal Loss 或加權 BCE Loss），或使用預訓練 Sentence Embedding + MLP。
+5. **本階段應產出圖片佐證**：
+   * **模型效能比較圖（Grouped Bar Chart with Error Bars）**：呈現各模型於 5-Fold 交叉驗證下的 Macro-F1、Balanced Accuracy 與 PR-AUC 均值與標準差（含「未遮罩 vs 已遮罩」對照）。
+   * **學習曲線／訓練 Loss 曲線（Learning Curve / Loss Curve）**：檢視 Train 與 Validation 差距，佐證模型未嚴重過擬合且收斂穩定。
 
 ### Phase 5：不平衡處理與決策閾值最佳化
 * **訓練期**：使用 `class_weight='balanced'` 或 Focal Loss；**謹慎使用過採樣（如 SMOTE）**——在高維稀疏 TF-IDF 空間做 SMOTE 容易產生失真樣本且運算昂貴。
 * **推論期（關鍵）**：不直接使用預設 `0.5` 機率門檻。在 Validation Set 上針對每個軸（特別是 `N/S` 與 `I/E`）以 **Macro-F1** 為目標搜尋最佳分類閾值（Threshold Tuning）。
+* **本階段應產出圖片佐證**：
+  * **Precision-Recall 曲線（PR Curve）與 ROC 曲線**：針對少數類（`E`, `S`, `T`, `J`）展示不同門檻下的查準率與召回率權衡。
+  * **閾值調校曲線（Threshold vs Macro-F1 Curve）**：佐證最佳閾值相較預設 `0.5` 所帶來的 Macro-F1 實質提升。
+  * **機率校準曲線（Calibration Curve / Reliability Diagram）**：檢驗輸出機率是否貼近真實發生率，作為邊界型輸出的依據。
 
 ### Phase 6：誤差分析與可解釋性（Error Analysis & XAI）
 * 使用 Logistic Regression 係數或 **SHAP / LIME** 檢視每個軸的前 20 名正負關鍵詞與風格特徵，確認模型學到的是「語言與思考方式」而非「論壇梗或殘留洩漏詞」。
 * 抽樣檢查高信心但預測錯誤的樣本（例如：貼文極短、或偏向特定主題討論的用戶），量化資料雜訊上限。
+* **本階段應產出圖片佐證**：
+  * **正規化混淆矩陣熱力圖（Normalized Confusion Matrix）**：包含 4 軸個別 2×2 矩陣與 16 類 16×16 熱力圖，定位主要易混淆類別（如 `INFP` vs `INFJ`）。
+  * **SHAP Summary Plot / 關鍵詞權重 Top-20 長條圖**：視覺化各軸最具影響力的正負向詞彙與風格特徵，確認無洩漏詞殘留。
+  * **貼文長度分桶效能折線圖（Length Bucket vs F1）與 Risk-Coverage 曲線**：佐證貼文過短對準確率的影響，以及拒答低信心樣本後的效能提升。
 
 ---
 
